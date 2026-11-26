@@ -1,10 +1,10 @@
 # Accu-Chek Active Diabetes Management & Clinical Analytics Platform
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/)
 [![Protocol](https://img.shields.io/badge/Protocol-ISO%2FIEEE%2011073--20601%20%7C%2010417-emerald.svg)](https://standards.ieee.org/)
 [![Framework](https://img.shields.io/badge/Framework-Flask%203.1-orange.svg)](https://flask.palletsprojects.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-purple.svg)](https://github.com/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-purple.svg)](https://github.com/)
 
 ---
 
@@ -51,8 +51,8 @@ This open-source platform bridges that gap. It provides a complete, modern, priv
 ## 🚀 Quick Start
 
 ### Requirements:
-* **Operating System:** Windows 10/11 or Linux.
-* **Python:** 3.10 or higher.
+* **Operating System:** Windows 10/11, macOS or Linux.
+* **Python:** 3.12 or higher.
 * **Cable:** Standard Micro-USB data cable (ensure it supports data transfer, not charge-only).
 
 ### 1. Installation:
@@ -61,20 +61,27 @@ This open-source platform bridges that gap. It provides a complete, modern, priv
 git clone https://github.com/serajbaltu/accu-check-active-platform.git
 cd accu-check-active-platform
 
-# Install dependencies
+# Create a virtual environment (Python 3.12+) and install dependencies
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Running on Windows:
-Double-click `start_server.bat` or run in terminal:
+### 2. Running:
+**Windows:** double-click `start_server.bat` or run in a terminal:
 ```bash
 python server.py
+```
+
+**macOS / Linux:**
+```bash
+python3 server.py
 ```
 Open **[http://localhost:5050](http://localhost:5050)** in your browser.
 
 ---
 
-## 🔌 Driver Setup (Windows & Linux)
+## 🔌 Driver Setup (Windows, macOS & Linux)
 
 ### Windows:
 Accu-Chek Active uses the USB Personal Healthcare Device Class (PHDC). To allow Windows user-mode applications to communicate with it:
@@ -83,6 +90,9 @@ Accu-Chek Active uses the USB Personal Healthcare Device Class (PHDC). To allow 
 3. The included `zadig.ini` preset will automatically select `Accu-Chek Active USB` (`VID 0x173A, PID 0x21CC`).
 4. Click **Install Driver** (or **Replace Driver**).
 5. Done! Return to the dashboard and click **"Read Device Data Now"**.
+
+### macOS:
+No driver installation is needed: the app talks to the meter directly through `libusb` (bundled via the `libusb-package` dependency). Connect the meter via USB (the screen shows **`PC`**) and click **"Read Device Data Now"**. The Zadig/WinUSB steps above are Windows-only, and the **"Install WinUSB Driver"** button does nothing on macOS.
 
 ### Linux:
 Install the udev rule to allow reading without root permissions:
@@ -107,7 +117,7 @@ ACCU-CHEK/
 │   ├── index.html              # Modern clinical diabetes dashboard
 │   └── report.html             # Print-ready medical clinical report
 ├── data/                       # Local data storage (excluded from Git for privacy)
-├── accu_service.py             # Windows PnP detection, WinUSB check, clinical analytics
+├── accu_service.py             # USB status (WinUSB check on Windows, libusb elsewhere), device sync, clinical analytics
 ├── server.py                   # Flask REST API and web application server
 ├── zadig-2.9.exe               # Microsoft WinUSB helper utility
 ├── zadig.ini                   # Pre-configured Zadig hardware profile

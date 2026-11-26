@@ -96,8 +96,8 @@ curl -s http://127.0.0.1:5050/api/data | .venv/bin/python -c \
 
 ## Pontos de atenção da análise (dívida conhecida, não corrigida)
 
-- **Documentação desatualizada:** `README.md` diz Python 3.10+ e plataformas Windows/Linux, mas o `core` exige
-  3.12+ e macOS agora funciona. `core/AGENTS.md` descreve a máquina de outro ambiente (Linux, usuário `henrique`, sudo).
+- **Documentação desatualizada:** `core/AGENTS.md` descreve a máquina de outro ambiente (Linux, usuário `henrique`, sudo).
+  (O `README.md` já foi atualizado para Python 3.12+ e macOS em 2026-11-26.)
 - **Nome enganoso:** `check_windows_pnp_status()` roda em qualquer SO (renomear exige mexer em `server.py:25`).
 - **Sem cobertura de teste** na camada web (`accu_service.py`, `server.py`) e sem teste do frontend.
 - **Resquícios de árabe:** `index.html` ainda tem ~9 referências a `'ar'`/`isAr` apesar do commit que padronizou em inglês.
