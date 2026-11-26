@@ -58,7 +58,7 @@ This open-source platform bridges that gap. It provides a complete, modern, priv
 ### 1. Installation:
 ```bash
 # Clone the repository
-git clone https://github.com/serajbaltu/accu-check-active-platform.git
+git clone https://github.com/lucmarcio/accu-check-active-platform.git
 cd accu-check-active-platform
 
 # Create a virtual environment (Python 3.12+) and install dependencies
