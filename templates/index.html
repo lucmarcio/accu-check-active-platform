@@ -1168,9 +1168,9 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-arrow-down-wide-short"></i> <span data-i18n="sort_label">Sort:</span></span>
                     <select id="sortOrderSelect" onchange="changeSortDropdown(this.value)" style="background: #1F2937; color: white; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 5px 10px; font-family: inherit; font-size: 12.5px; cursor: pointer;">
-                        <option value="index_desc" selected>Memory Physical Sequence (Index - Newest First)</option>
+                        <option value="index_desc">Memory Physical Sequence (Index - Newest First)</option>
                         <option value="index_asc">Memory Physical Sequence (Index - Oldest First)</option>
-                        <option value="date_desc">Timestamp (Newest First)</option>
+                        <option value="date_desc" selected>Timestamp (Newest First)</option>
                         <option value="date_asc">Timestamp (Oldest First)</option>
                         <option value="glucose_desc">Glucose: High to Low</option>
                         <option value="glucose_asc">Glucose: Low to High</option>
@@ -1191,16 +1191,16 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="sortable active-sort" onclick="handleSort('index')" id="th_index">
+                        <th class="sortable" onclick="handleSort('index')" id="th_index">
                             <div class="th-content">
                                 <span data-i18n="col_index"># Memory Index</span>
-                                <span class="sort-icon" id="sort_icon_index">▼</span>
+                                <span class="sort-icon" id="sort_icon_index">⇅</span>
                             </div>
                         </th>
-                        <th class="sortable" onclick="handleSort('timestamp')" id="th_timestamp">
+                        <th class="sortable active-sort" onclick="handleSort('timestamp')" id="th_timestamp">
                             <div class="th-content">
                                 <span data-i18n="col_datetime">Date & Time</span>
-                                <span class="sort-icon" id="sort_icon_timestamp">⇅</span>
+                                <span class="sort-icon" id="sort_icon_timestamp">▼</span>
                             </div>
                         </th>
                         <th class="sortable" onclick="handleSort('mg_dL')" id="th_mg_dL">
@@ -1529,7 +1529,7 @@
     let currentLang = 'en';
     let rawRecords = [];
     let currentFilter = 'all';
-    let sortColumn = 'index';
+    let sortColumn = 'timestamp';
     let sortDirection = 'desc';
 
     // Target Range (Saved in LocalStorage)

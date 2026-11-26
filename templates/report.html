@@ -555,7 +555,11 @@
 
         // Logbook
         const tbody = document.getElementById('repTableBody');
-        tbody.innerHTML = sorted.map(r => {
+        // Logbook is shown newest-first (the chart above stays chronological)
+        const tableRows = [...records].sort((a, b) =>
+            (b.epoch || new Date(b.timestamp).getTime()) - (a.epoch || new Date(a.timestamp).getTime())
+        );
+        tbody.innerHTML = tableRows.map(r => {
             const dt = new Date(r.timestamp);
             const dateStr = dt.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             

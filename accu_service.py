@@ -9,6 +9,7 @@ import os
 import sys
 import json
 import subprocess
+import time
 import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -19,6 +20,8 @@ CORE_DIR = BASE_DIR / "core"
 if str(CORE_DIR) not in sys.path:
     sys.path.insert(0, str(CORE_DIR))
 
+IS_WINDOWS = sys.platform == "win32"
+
 VID_ROCHE = 0x173A
 PID_ACTIVE = 0x21CC
 
@@ -28,7 +31,7 @@ def check_windows_pnp_status() -> Dict[str, Any]:
     Queries Windows Registry and libusb natively to check if Accu-Chek Active
     is physically connected and whether WinUSB driver is ready.
     """
-    import winreg
+    libusb_error: Optional[str] = None
     try:
         import libusb_package
         import usb.core
@@ -41,12 +44,36 @@ def check_windows_pnp_status() -> Dict[str, Any]:
                 "name": "Accu-Chek Active USB",
                 "instance_id": "VID_173A&PID_21CC",
                 "status": "OK",
-                "message": "Accu-Chek device connected and WinUSB driver is ready!"
+                "message": (
+                    "Accu-Chek device connected and WinUSB driver is ready!"
+                    if IS_WINDOWS
+                    else "Accu-Chek device connected and ready (libusb)."
+                )
             }
-    except Exception:
-        pass
+    except Exception as e:
+        libusb_error = str(e)
+
+    # macOS / Linux: no Windows Registry and no driver installation step.
+    # libusb talks to the device directly, so "not found" means not connected.
+    if not IS_WINDOWS:
+        if libusb_error:
+            return {
+                "connected": False,
+                "driver_installed": False,
+                "name": None,
+                "status": "ERROR",
+                "message": f"Error querying USB via libusb: {libusb_error}"
+            }
+        return {
+            "connected": False,
+            "driver_installed": True,
+            "name": None,
+            "status": "NOT_CONNECTED",
+            "message": "Accu-Chek meter is not connected to USB port."
+        }
 
     # Check via Windows Registry
+    import winreg
     try:
         key_path = r"SYSTEM\CurrentControlSet\Enum\USB\VID_173A&PID_21CC"
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as k:
@@ -117,6 +144,12 @@ def launch_zadig_installer() -> Dict[str, Any]:
     """
     Launches Zadig 2.9 with Administrator elevation to install WinUSB driver for Accu-Chek.
     """
+    if not IS_WINDOWS:
+        return {
+            "success": False,
+            "error": "Driver installation is only needed on Windows. On macOS/Linux libusb accesses the device directly."
+        }
+
     zadig_path = BASE_DIR / "zadig-2.9.exe"
     if not zadig_path.exists():
         return {"success": False, "error": "zadig-2.9.exe file not found."}
@@ -140,11 +173,9 @@ def read_device_records(timeout_ms: int = 10000, wait_seconds: int = 15) -> Dict
     Communicates with the Accu-Chek Active meter over USB using ISO/IEEE 11073-20601 protocol.
     """
     try:
-        import libusb_package
-        from src.device import Device, DeviceNotFoundError, DeviceTimeoutError
-        from src.association import associate, release
-        from src.transfer import get_device_info, read_segment_entries
-        from src.parser import parse_entries
+        from src.device import Device, DeviceNotFoundError
+        from src.association import associate
+        from src.transfer import read_records, release
     except ImportError as e:
         return {"success": False, "error": f"Failed to import protocol libraries: {e}"}
 
@@ -166,35 +197,32 @@ def read_device_records(timeout_ms: int = 10000, wait_seconds: int = 15) -> Dict
                         "Ensure WinUSB driver is installed and 'PC' is shown on the meter screen."
                     )
                 }
-            import time
             time.sleep(1.0)
         except Exception as e:
             return {"success": False, "error": f"Error opening device: {e}"}
 
     try:
         with device:
-            # Phase 1: Association Handshake
-            assoc_info = associate(device)
-            
-            # Phase 2: Device Attributes (Model, Serial, Device Time)
-            dev_info = get_device_info(device)
-            
-            # Phase 3: Read measurement segments
-            raw_entries = read_segment_entries(device, dev_info.seg_instance)
-            
-            # Phase 4: Clean release
-            release(device)
+            # Phases 1-9: association handshake + device identification (MDS).
+            # The meter starts the association itself, so wait (bounded) for it.
+            deadline = time.monotonic() + wait_seconds
+            session = associate(device, deadline=deadline)
 
-            # Parse readings into structured records
-            records = parse_entries(raw_entries)
-            
+            # Phases 10-12: trigger transfer and read all measurement segments,
+            # then phases 13-14: clean release (even if reading fails).
+            try:
+                records = read_records(session)
+            finally:
+                release(session)
+
+            info = session.info
             data = {
                 "device": {
                     "vendor_id": VID_ROCHE,
                     "product_id": PID_ACTIVE,
-                    "model": dev_info.model_number,
-                    "serial": dev_info.serial_number,
-                    "device_time": dev_info.device_time.isoformat() if dev_info.device_time else None
+                    "model": info.model,
+                    "serial": info.serial,
+                    "device_time": info.device_time
                 },
                 "read_at": datetime.datetime.now().isoformat(),
                 "count": len(records),
@@ -203,9 +231,10 @@ def read_device_records(timeout_ms: int = 10000, wait_seconds: int = 15) -> Dict
                         "index": r.index,
                         "timestamp": r.timestamp.isoformat(),
                         "epoch": int(r.timestamp.timestamp()),
-                        "mg_dL": r.mg_dL,
-                        "mmol_L": round(r.mg_dL / 18.0182, 2),
-                        "status": r.status
+                        "mg_dL": r.value_mgdl,
+                        "mmol_L": round(r.value_mgdl / 18.0182, 2),
+                        "status": r.status,
+                        **({"out_of_range": r.out_of_range} if r.out_of_range else {})
                     }
                     for r in records
                 ]
